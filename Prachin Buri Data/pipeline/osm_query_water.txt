@@ -1,0 +1,4 @@
+[out:json][timeout:150];area["name:th"="จังหวัดปราจีนบุรี"]["admin_level"="4"]->.a;
+way["waterway"~"river|canal|stream|ditch|drain"](area.a)->.w;
+.w out body geom;
+(node["place"~"village|hamlet"](area.a);nwr["amenity"~"school|place_of_worship"](area.a););out center;
