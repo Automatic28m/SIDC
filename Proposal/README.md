@@ -9,16 +9,20 @@
 
 หัวข้อที่เลือกในแบบฟอร์ม: ข้อ 2 Green Technology &amp; Smart Solutions
 
+ไฟล์ `SIDC_แบบเสนอแนวคิด.docx` คือต้นฉบับ Word ของ PDF
+
 ## สร้าง PDF ใหม่
 
 ```bash
 cd Proposal/build
-python3 build.py                       # เขียน ../SIDC_แบบเสนอแนวคิด.html
-# พิมพ์เป็น PDF ด้วย Chrome หรือ Chromium (A4, ไม่ใส่ header/footer)
-chrome --headless --no-pdf-header-footer --print-to-pdf=../SIDC_แบบเสนอแนวคิด.pdf ../SIDC_แบบเสนอแนวคิด.html
+python3 build.py        # เนื้อหาทั้งหมดอยู่ในไฟล์นี้ เขียน ../SIDC_แบบเสนอแนวคิด.html
+python to_docx.py       # แปลงเป็น Word ตามรูปแบบเล่ม (ต้องมี python-docx และ pythainlp)
+./word2pdf.sh ../SIDC_แบบเสนอแนวคิด.docx   # ให้ Microsoft Word บน macOS แปลงเป็น PDF
 ```
 
-ข้อความทั้งหมดอยู่ใน `build.py` แก้ที่ไฟล์นี้แล้วสร้างใหม่ ร่างแรกใช้แค่ส่วน CSS
+รูปแบบเล่ม: ฟอนต์ TH Sarabun PSK ขนาด 16 (ตาราง 14) จัดข้อความแบบกระจายไทย ย่อหน้าบรรทัดแรก เลขหน้ามุมขวาบนตั้งแต่หน้า 2
+ระยะขอบบนและซ้าย 3.81 ซม. ขวาและล่าง 2.54 ซม. ตารางมีชื่อ "ตารางที่" อยู่เหนือตาราง ภาพมีชื่อ "ภาพที่" อยู่ใต้ภาพ
+`to_docx.py` แทรกอักขระเว้นวรรคความกว้างศูนย์ระหว่างคำไทย (ตัดคำด้วย pythainlp) เพื่อให้ Word ตัดบรรทัดตรงขอบคำ
 
 ## ภาพในภาคผนวก ก
 
