@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>บ่อขยะใกล้บ้านฉัน ปราจีนบุรี</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Sarabun,Thonburi,sans-serif;display:flex;height:100vh;height:100dvh;background:#f6f5f1;color:#1d2321;font-size:16px;line-height:1.5}
+#map{flex:1;min-width:0}
+aside{width:420px;overflow:auto;padding:14px 16px}
+h1{font-size:21px;margin:0}h2{font-size:17px;margin:0 0 6px}
+.sub{margin:2px 0 10px;color:#56605c;font-size:14px}
+button{font:inherit;border:0;border-radius:10px;padding:11px 14px;background:#14532d;color:#fff;cursor:pointer;width:100%;margin-bottom:8px}
+button.alt{background:#1d4e89}
+.card{background:#fff;border:1px solid #dedbd2;border-radius:12px;padding:12px;margin-bottom:10px}
+.level{border-radius:10px;padding:10px 12px;font-weight:700;margin-bottom:8px}
+.near{background:#fde2e0;color:#8e1b12}.mid{background:#fdf0cf;color:#6e4a00}.far{background:#e7ebe9;color:#2f3b37}
+ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid #e4e1d8;padding:4px 3px;text-align:right;vertical-align:top}
+td:nth-child(2),th:nth-child(2){text-align:left}
+tbody tr{cursor:pointer}
+summary{cursor:pointer;font-weight:700}
+.warn{background:#fde2e0;color:#8e1b12}.watch{background:#fdf0cf;color:#6e4a00}.none,.unknown{background:#e7ebe9;color:#2f3b37}
+.msg{background:#e8f2fd;border:2px solid #1d4e89;border-radius:14px;padding:10px 12px}
+.sim{display:inline-block;background:#1d4e89;color:#fff;border-radius:6px;padding:0 8px;font-size:13px}
+.fac{color:#fff;border:2px solid #fff;border-radius:4px;width:30px;height:20px;line-height:16px;text-align:center;font:bold 11px sans-serif;box-shadow:0 0 3px #0008}
+.dump{background:#c0392b;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;line-height:20px;text-align:center;font:bold 12px sans-serif;box-shadow:0 0 4px #0008}
+.home{font-size:30px;line-height:30px;text-shadow:0 0 4px #fff}
+small{color:#56605c}
+[hidden]{display:none!important}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}
+nav button{margin:0;padding:8px 2px;font-size:13px;background:#e4e1d8;color:#1d2321}
+nav button[aria-selected="true"]{background:#14532d;color:#fff}
+label{display:block;margin:8px 0;font-weight:700}label.row{font-weight:400}
+select,textarea,input[type=datetime-local],input[type=number],input[type=file]{display:block;width:100%;font:inherit;font-weight:400;padding:7px;border:1px solid #bbb;border-radius:8px;background:#fff}
+button.plain{background:#e4e1d8;color:#1d2321}
+.demo{background:#fdf0cf;color:#6e4a00;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+.urgent{background:#8e1b12;color:#fff;border-radius:6px;padding:0 8px;font-size:13px}
+.photo{max-width:100%;border-radius:8px;display:block;margin:6px 0}
+.aid{border-top:2px solid #dedbd2;margin-top:10px}h3{font-size:16px;margin:8px 0 2px}
+#r-msg,.err{color:#8e1b12;font-weight:700}
+input[type=text],input[type=date],input[type=range]{display:block;width:100%;font:inherit;font-weight:400;padding:7px;border:1px solid #bbb;border-radius:8px;background:#fff}
+.bubble{background:#fff;border:1px solid #dedbd2;border-radius:14px;padding:9px 12px;margin:0 24px 8px 0;overflow-wrap:anywhere}
+.bubble.me{background:#d9f2c4;margin:0 0 8px 40px}
+button.chip{width:auto;padding:6px 10px;margin:4px 4px 0 0;font-size:14px}
+.key{display:inline-block;margin-right:10px;font-size:13px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+@media(max-width:800px){body{flex-direction:column}#map{flex:none;height:48vh;height:48dvh}aside{width:auto;flex:1}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<aside>
+<h1>บ่อขยะใกล้บ้านฉัน</h1>
+<p class="sub">จังหวัดปราจีนบุรี · บ่อขยะชุมชนแบบเทกอง 20 แห่ง (ปี 2568)</p>
+<details class="card" id="demo-bar"><summary>โหมดสาธิตสำหรับนำเสนอ</summary>
+<button id="demo-load">โหลดสถานการณ์ตัวอย่าง</button><button id="demo-clear" class="plain" hidden>ล้างข้อมูลตัวอย่าง</button>
+<div><button class="chip" data-go="home">บ้านและความเสี่ยง</button><button class="chip" data-go="report">แจ้งเหตุ</button><button class="chip" data-go="line">LINE</button><button class="chip" data-go="mine">คำตอบและเยียวยา</button><button class="chip" data-go="officer">เจ้าหน้าที่</button><button class="chip" data-go="labs">ผลแลบ</button><button class="chip" data-go="ask">ถาม-ตอบ</button></div></details>
+<div id="demo-banner" class="demo" hidden><b>กำลังแสดงข้อมูลตัวอย่าง ไม่ใช่เหตุการณ์จริง</b> เรื่องแจ้ง คำตอบ และผลตรวจถูกสมมติขึ้น</div>
+<nav><button data-tab="home" aria-selected="true">บ้านของฉัน</button><button data-tab="report" aria-selected="false">แจ้งเหตุ</button><button data-tab="mine" aria-selected="false">คำตอบของฉัน</button><button data-tab="ask" aria-selected="false">ถาม-ตอบ</button><button data-tab="line" aria-selected="false">LINE (จำลอง)</button><button data-tab="officer" aria-selected="false">เจ้าหน้าที่ (สาธิต)</button><button data-tab="labs" aria-selected="false">ผลแลบ (เจ้าหน้าที่)</button></nav>
+<section id="tab-home" class="tab">
+<div class="card"><b>แตะบนแผนที่ตรงบ้านหรือไร่นาของคุณ</b><br><small>ตำแหน่งเก็บไว้ในเครื่องนี้เท่านั้น ไม่ส่งให้ใคร</small></div>
+<button id="gps">ใช้ตำแหน่งปัจจุบันของฉัน</button>
+<div id="result" aria-live="polite"></div>
+<div class="card"><h2>โรงงานจัดการของเสีย (ประเภท 101, 105, 106)</h2>
+<p id="fac-summary"></p><div id="fac-legend"></div>
+<button id="fac-toggle" class="plain">ซ่อนจุดโรงงานบนแผนที่</button>
+<small>โรงงานที่ได้รับใบอนุญาตไม่ใช่จุดลักลอบทิ้ง</small></div>
+<div id="live" aria-live="polite"></div>
+<details class="card"><summary>แผนที่ความเสี่ยง (จำลอง)</summary>
+<div class="demo">ดัชนีจัดลำดับการตรวจ <b>ไม่ใช่ความเข้มข้นของสาร และไม่ได้แปลว่าปนเปื้อน</b> ยังไม่คิดทิศน้ำไหลและยังไม่สอบเทียบ</div>
+<label class="row"><input type="checkbox" id="risk-on"> แสดงบนแผนที่</label>
+<label class="row"><input type="checkbox" id="risk-flood"> สมมติว่าน้ำท่วม</label>
+<label>ระยะลดทอน L: <span id="risk-len-text">500 ม.</span><input type="range" id="risk-len" min="200" max="1500" step="100" value="500"></label>
+<div id="risk-legend"></div><div id="risk-home"></div>
+<small>R = S × exp(−ระยะ/L) · S ตามปริมาณขยะต่อวัน (0.5–1) · วงเส้นประคือบ่อที่ตำแหน่งยังไม่ยืนยัน</small>
+</details>
+<button id="flood" class="alt">ลองดูตัวอย่างแจ้งเตือนน้ำท่วม (จำลอง)</button>
+<div id="alert" aria-live="polite"></div>
+<details class="card"><summary>บ่อไหนมีคนอยู่ใกล้มากที่สุด</summary>
+<small>ประชากรเป็นค่าประมาณจากแบบจำลอง ไม่ใช่ทะเบียนราษฎร์ แตะแถวเพื่อดูบนแผนที่</small>
+<table><thead><tr><th>#</th><th>บ่อขยะ</th><th>คนใน 1 กม.</th><th>คนใน 2 กม.</th><th>ห่างน้ำ* (ม.)</th><th>ตัน/วัน</th></tr></thead><tbody id="rank"></tbody></table>
+<small>* วัดจากทางน้ำที่มีในข้อมูลเท่านั้น น้ำจริงอาจอยู่ใกล้กว่านี้</small>
+</details>
+<details class="card"><summary>ข้อมูลมาจากไหน และบอกอะไรไม่ได้</summary>
+<ul>
+<li>ทะเบียนโรงงาน: <a href="https://diw-dataset.diw.go.th/dataset/factype101-105-106" target="_blank" rel="noopener">กรมโรงงานอุตสาหกรรม</a> (ปรับปรุง 11 พฤศจิกายน 2569)</li>
+<li>พิกัดโรงงาน: <a href="https://data.go.th/api/3/action/package_show?id=ops_13_04" target="_blank" rel="noopener">สำนักงานปลัดกระทรวงอุตสาหกรรม</a> (ข้อมูลเดือนเมษายน 2566)</li>
+<li>บ่อขยะ: <a href="@SRC@" target="_blank" rel="noopener">กรมควบคุมมลพิษ ปี 2568</a></li>
+<li>แม่น้ำ คลอง ลำธาร: © ผู้ร่วมจัดทำ OpenStreetMap (ODbL) · เส้นประคือลำน้ำที่ทีมลากเองจากภาพดาวเทียม Esri (เฉพาะใกล้บ่อ 7 และ 9)</li>
+<li>ฝนและระดับน้ำ: <a href="https://www.thaiwater.net" target="_blank" rel="noopener">คลังข้อมูลน้ำแห่งชาติ (ThaiWater)</a></li>
+<li>ประชากร: WorldPop ปี 2569 ความละเอียดประมาณ 100 ม.</li>
+<li>เขตจังหวัด: กรมแผนที่ทหาร ผ่าน HDX (CC BY-IGO)</li>
+</ul>
+<ul>
+<li>บอกได้แค่ <b>ระยะทางเส้นตรง</b> ไม่ได้พิสูจน์ว่ามีการปนเปื้อน</li>
+<li>ไม่ได้คำนวณทิศทางน้ำไหลหรือลม</li>
+<li><b>ข้อมูลทางน้ำยังไม่ครบ</b> ลำธาร คลอง และคูน้ำบางสายไม่มีในชั้นข้อมูล ระยะถึงน้ำอาจไกลเกินจริง</li>
+<li>มีบ่อขยะชุมชนและโรงงานจัดการของเสียที่ได้รับใบอนุญาต แต่ไม่มีข้อมูลจุดลักลอบทิ้ง</li>
+<li>ระยะ 1 กม. และ 2 กม. เป็นเกณฑ์ที่เว็บนี้กำหนดเอง ไม่ใช่มาตรฐานราชการ</li>
+<li>สัญญาณน้ำท่วม: เฝ้าระวังเมื่อฝนสะสม 24 ชม. เกิน 35 มม. หรือน้ำในลำน้ำอยู่ระดับมาก · เตือนเมื่อฝนเกิน 90 มม. หรือน้ำล้นตลิ่ง เป็นเกณฑ์อย่างง่ายของเว็บนี้ ไม่ใช่การพยากรณ์หรือประกาศเตือนภัยของราชการ</li>
+<li>สถานีวัดอาจอยู่ไกลบ้านหรืออยู่คนละลำน้ำ และเว็บแจ้งเตือนได้เฉพาะตอนเปิดหน้าอยู่</li>
+</ul>
+</details>
+</section>
+<section id="tab-report" class="tab" hidden>
+<div class="demo">ตัวสาธิต: เรื่องที่บันทึกจะอยู่ในเครื่องนี้ ยังไม่ถึงเจ้าหน้าที่ · เหตุฉุกเฉิน โทร 199 หรือ 1669</div>
+<form id="r-form" class="card" onsubmit="return false">
+<label>สิ่งที่พบ<select id="r-type"></select></label>
+<p><b>จุดที่พบ</b> แตะบนแผนที่ หรือ</p>
+<button type="button" id="r-home" class="plain">ใช้ตำแหน่งบ้านที่ปักไว้</button>
+<div id="r-where"><small>ยังไม่ได้เลือกจุด</small></div>
+<label>วันและเวลาที่พบ<input type="datetime-local" id="r-seen"></label>
+<label>รูปถ่าย (ถ้ามี)<input type="file" id="r-photo" accept="image/*"></label>
+<label>เล่าสิ่งที่เห็น (ไม่ต้องใส่ชื่อหรือเบอร์โทร)<textarea id="r-text" rows="3" maxlength="1000"></textarea></label>
+<label class="row"><input type="checkbox" id="r-loss"> ฉันเสียรายได้หรือผลผลิตเสียหาย</label>
+<div id="r-loss-more" hidden>
+<label>ประเภทที่เสียหาย<select id="r-loss-kind"></select></label>
+<label>พื้นที่เสียหาย (ไร่)<input type="number" id="r-loss-area" min="0" step="0.25"></label>
+<label>รายละเอียดความเสียหาย<textarea id="r-loss-note" rows="2" maxlength="500"></textarea></label>
+</div>
+<button type="button" id="r-send">บันทึกเรื่องแจ้ง</button>
+<div id="r-msg" role="alert"></div>
+</form>
+</section>
+<section id="tab-mine" class="tab" hidden></section>
+<section id="tab-officer" class="tab" hidden></section>
+<section id="tab-ask" class="tab" hidden>
+<div class="demo">ตัวสาธิตของระบบค้นคำตอบ (ฝั่งชาวบ้าน) ใช้การจับคำสำคัญ <b>ยังไม่ใช้ AI</b></div>
+<div id="ask-log"></div>
+<label>ถามเรื่องน้ำ ควัน เงินช่วยเหลือ หรือผลตรวจ<input type="text" id="ask-in"></label>
+<button id="ask-send">ถาม</button>
+</section>
+<section id="tab-line" class="tab" hidden>
+<div class="demo">จำลองการแจ้งเหตุผ่าน LINE <b>ไม่ได้เชื่อมกับ LINE จริง</b></div>
+<div id="line-log"></div><div id="line-controls"></div>
+</section>
+<section id="tab-labs" class="tab" hidden>
+<div class="demo">ฝั่งเจ้าหน้าที่ (สาธิต ไม่มีระบบเข้าสู่ระบบ) พิมพ์ผลแลบ ระบบร่างให้ <b>คนตรวจและยืนยันก่อนบันทึกทุกครั้ง</b> ยังไม่ใช้ AI</div>
+<div id="lab-log"></div>
+<label>พิมพ์ผลแลบ หรือถามวิธีและเกณฑ์<textarea id="lab-in" rows="3" placeholder="น้ำผิวดิน ตะกั่ว 0.08 มก./ล. จุด 14.12,101.80 วันที่ 2026-12-03"></textarea></label>
+<button id="lab-send">ส่ง</button>
+<div id="lab-draft"></div>
+<h2>ผลตรวจที่ยืนยันแล้ว</h2><div id="lab-list"></div>
+</section>
+</aside>
+<script>
+const D=@DATA@;
+const KEY='dumpwatch-home';
+const gmap=(lat,lon)=>`<br><a href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" rel="noopener">เปิดใน Google Maps</a>`;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=n=>Math.round(n).toLocaleString('th-TH');
+const dist=m=>m<1000?num(Math.round(m/10)*10)+' ม.':(m/1000).toFixed(m<3000?2:1)+' กม.';
+
+const street=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri'});
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imagery © Esri'});
+const map=L.map('map',{layers:[street],preferCanvas:true,zoomSnap:0.25});
+const water=L.layerGroup(D.water.map(w=>L.polyline(w.p,{color:'#1f78c8',weight:w.t==='river'?2.5:w.t==='traced'?2:1.3,dashArray:w.t==='traced'?'6 4':null,opacity:0.85,interactive:false}))).addTo(map);
+const rings=L.layerGroup(D.sites.map(s=>L.circle([s.lat,s.lon],{radius:1000,color:'#c0392b',weight:1,fillOpacity:0.12,interactive:false}))).addTo(map);
+const focus=L.layerGroup().addTo(map), homeLayer=L.layerGroup().addTo(map);
+const border=L.geoJSON(D.province,{style:{color:'#333',weight:2,fill:false},interactive:false}).addTo(map);
+L.control.layers({'แผนที่':street,'ภาพดาวเทียม':sat},{'แม่น้ำ คลอง ลำธาร':water,'วงรัศมี 1 กม.':rings}).addTo(map);
+map.fitBounds(border.getBounds());
+
+function showSite(s){
+  focus.clearLayers();
+  [500,1000,2000].forEach(r=>L.circle([s.lat,s.lon],{radius:r,color:'#7b241c',weight:1.5,dashArray:'5 5',fill:false,interactive:false}).addTo(focus));
+  map.setView([s.lat,s.lon],13.5);
+  s.marker.openPopup();
+}
+D.sites.forEach(s=>{
+  s.marker=L.marker([s.lat,s.lon],{icon:L.divIcon({className:'',html:`<div class="dump">${s.n}</div>`,iconSize:[24,24]}),title:s.name}).addTo(map)
+   .bindPopup(`<b>บ่อ #${s.n} ${esc(s.name)}</b><br>${esc(s.addr)}<br>${s.tons} ตัน/วัน · เทกอง<br>คนในระยะ 1 กม. ราว ${num(s.pop[1])} คน<br>ห่างทางน้ำที่ใกล้สุด ${dist(s.water)}${gmap(s.lat,s.lon)}`);
+});
+[...D.sites].sort((a,b)=>b.pop[1]-a.pop[1]||b.pop[2]-a.pop[2]).forEach(s=>{
+  const tr=$('rank').insertRow();
+  tr.innerHTML=`<td>${s.n}</td><td>${esc(s.name)}</td><td>${num(s.pop[1])}</td><td>${num(s.pop[2])}</td><td>${num(s.water)}</td><td>${s.tons}</td>`;
+  tr.onclick=()=>showSite(s);
+});
+
+// metres, flat-earth approximation around the home point (fine for a few tens of km)
+const toXY=(lat,lon,o)=>[(lon-o[1])*111320*Math.cos(o[0]*Math.PI/180),(lat-o[0])*110570];
+function segment(a,b){
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/((dx*dx+dy*dy)||1)));
+  return [a[0]+t*dx,a[1]+t*dy];
+}
+function nearestWater(home){
+  let best={d:Infinity};
+  for(const w of D.water){
+    let prev=toXY(w.p[0][0],w.p[0][1],home);
+    for(let i=1;i<w.p.length;i++){
+      const cur=toXY(w.p[i][0],w.p[i][1],home), q=segment(prev,cur), d=Math.hypot(q[0],q[1]);
+      if(d<best.d) best={d,name:w.n,type:w.t};
+      prev=cur;
+    }
+  }
+  return best;
+}
+const DIRS=['เหนือ','ตะวันออกเฉียงเหนือ','ตะวันออก','ตะวันออกเฉียงใต้','ใต้','ตะวันตกเฉียงใต้','ตะวันตก','ตะวันตกเฉียงเหนือ'];
+function nearestSites(home){
+  return D.sites.map(s=>{
+    const [x,y]=toXY(s.lat,s.lon,home);
+    return {s,d:Math.hypot(x,y),dir:DIRS[Math.round(((Math.atan2(x,y)*180/Math.PI+360)%360)/45)%8]};
+  }).sort((a,b)=>a.d-b.d);
+}
+function inProvince(lat,lon){
+  const g=D.province.geometry, polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+  let inside=false;
+  for(const p of polys){const r=p[0];
+    for(let i=0,j=r.length-1;i<r.length;j=i++){
+      const [ax,ay]=r[i],[bx,by]=r[j];
+      if((ay>lat)!==(by>lat)&&lon<(bx-ax)*(lat-ay)/(by-ay)+ax) inside=!inside;
+    }
+  }
+  return inside;
+}
+
+let home=null;
+
+// ---- live flood signal (ThaiWater) ----
+const API='https://api-v3.thaiwater.net/api/v1/thaiwater30/public/';
+const MAX_AGE=6*3600e3, NEAR_KM=15, FAR_KM=30, CACHE=5*60e3;
+function readings(list,home,now,timeKey,valueKey){
+  return (list||[]).map(x=>{
+    const st=x.station||{}, [dx,dy]=toXY(st.tele_station_lat,st.tele_station_long,home);
+    const raw=x[valueKey], t=Date.parse(String(x[timeKey]).replace(' ','T')+':00+07:00');
+    return {value:raw===null||raw===undefined||raw===''?NaN:Number(raw),km:Math.hypot(dx,dy)/1000,t,time:x[timeKey],
+      name:(st.tele_station_name||{}).th||'',river:x.river_name||''};
+  }).filter(r=>Number.isFinite(r.value)&&Number.isFinite(r.km)&&now-r.t<=MAX_AGE&&r.km<=FAR_KM)
+    .sort((a,b)=>a.km-b.km);
+}
+// level: 'warn' | 'watch' | 'none' | 'unknown'. Missing or old data is never reported as 'none'.
+function floodStatus(home,rainList,riverList,now){
+  const rains=readings(rainList,home,now,'rainfall_datetime','rain_24h');
+  const close=rains.filter(r=>r.km<=NEAR_KM);
+  const rain=close.length?close.reduce((a,b)=>b.value>a.value?b:a):rains[0]||null;
+  const river=readings(riverList,home,now,'waterlevel_datetime','situation_level')[0]||null;
+  const level=(rain&&rain.value>90)||(river&&river.value>=5)?'warn'
+    :(rain&&rain.value>35)||(river&&river.value===4)?'watch'
+    :rain&&river?'none':'unknown';
+  return {level,rain,river};
+}
+let feed=null;
+async function getFeeds(){
+  if(feed&&Date.now()-feed.at<CACHE) return feed;
+  const get=async(path,pick)=>{
+    try{
+      const r=await fetch(API+path+'?province_code=25',{signal:AbortSignal.timeout(15000)});
+      if(!r.ok) return null;
+      const d=pick(await r.json());
+      return Array.isArray(d)?d:null;
+    }catch(e){return null}
+  };
+  const [rain,river]=await Promise.all([get('rain_24h',j=>j.data),get('waterlevel_load',j=>(j.waterlevel_data||{}).data)]);
+  const result={rain,river,at:Date.now()};
+  if(rain&&river) feed=result;
+  return result;
+}
+const RIVER_LEVEL={1:'น้ำน้อยวิกฤต',2:'น้ำน้อย',3:'ปกติ',4:'น้ำมาก',5:'ล้นตลิ่ง'};
+const HEAD={warn:'⚠️ เตือน: มีสัญญาณน้ำท่วมใกล้บ้านคุณ',watch:'เฝ้าระวัง: ฝนมากหรือน้ำในลำน้ำสูง',
+  none:'ข้อมูลล่าสุดยังไม่พบสัญญาณน้ำท่วม',unknown:'ข้อมูลไม่พอ บอกไม่ได้ว่ามีน้ำท่วมหรือไม่'};
+function floodAdvice(first){
+  return first.d<=2000
+    ?`บ้านคุณห่างจากบ่อขยะ #${first.s.n} ${dist(first.d)}<br>อย่าใช้น้ำท่วมขังหรือน้ำบ่อที่ถูกท่วม และเลี่ยงการลุยน้ำ`
+    :`บ่อขยะที่ใกล้สุดอยู่ห่าง ${dist(first.d)} (เกินเกณฑ์ 2 กม.) แต่ยังควรระวังน้ำท่วม`;
+}
+async function showLive(){
+  const at=home;
+  if(!at){$('live').innerHTML='';return}
+  $('live').innerHTML='<div class="card">กำลังดึงข้อมูลฝนและระดับน้ำ…</div>';
+  const f=await getFeeds();
+  if(home!==at) return;               // the pin moved while we were waiting
+  const s=floodStatus(at,f.rain,f.river,Date.now()), first=nearestSites(at)[0];
+  const rain=s.rain?`ฝนสะสม 24 ชม. <b>${s.rain.value} มม.</b><br><small>สถานี ${esc(s.rain.name)} ห่าง ${s.rain.km.toFixed(1)} กม. · ${esc(s.rain.time)}</small>`
+    :`ฝน: ${f.rain?'ไม่มีข้อมูลใหม่จากสถานีใกล้บ้าน':'ดึงข้อมูลไม่ได้'}`;
+  const river=s.river?`ระดับน้ำ <b>${RIVER_LEVEL[s.river.value]||'ไม่ทราบ'}</b> ${esc(s.river.river)}<br><small>สถานี ${esc(s.river.name)} ห่าง ${s.river.km.toFixed(1)} กม. · ${esc(s.river.time)}</small>`
+    :`ระดับน้ำ: ${f.river?'ไม่มีข้อมูลใหม่จากสถานีใกล้บ้าน':'ดึงข้อมูลไม่ได้'}`;
+  $('live').innerHTML=`<div class="card"><h2>สถานการณ์น้ำตอนนี้</h2><div class="level ${s.level}">${HEAD[s.level]}</div>
+    ${s.level==='warn'||s.level==='watch'?`<p class="msg">${floodAdvice(first)}</p>`:''}
+    <p>${rain}</p><p>${river}</p><button id="refresh" class="alt">ดึงข้อมูลใหม่</button></div>`;
+  $('refresh').onclick=()=>{feed=null;showLive()};
+}
+setInterval(()=>{if(home&&!document.hidden) showLive()},10*60e3);
+function setHome(lat,lon){
+  $('alert').innerHTML='';
+  homeLayer.clearLayers(); focus.clearLayers();
+  if(!inProvince(lat,lon)){
+    home=null; $('live').innerHTML='';
+    $('result').innerHTML='<div class="card">จุดนี้อยู่นอกจังหวัดปราจีนบุรี เว็บนี้มีข้อมูลเฉพาะปราจีนบุรี</div>';
+    return;
+  }
+  home=[lat,lon];
+  try{localStorage.setItem(KEY,JSON.stringify(home))}catch(e){}
+  const list=nearestSites(home), first=list[0], w=nearestWater(home);
+  L.marker(home,{icon:L.divIcon({className:'',html:'<div class="home">🏠</div>',iconSize:[30,30],iconAnchor:[15,26]})}).addTo(homeLayer);
+  L.polyline([home,[first.s.lat,first.s.lon]],{color:'#14532d',weight:3,dashArray:'6 6'}).addTo(homeLayer);
+  map.fitBounds(L.latLngBounds([home,[first.s.lat,first.s.lon]]).pad(0.4),{maxZoom:14});
+  const level=first.d<=1000?['near','ใกล้มาก: มีบ่อขยะในระยะ 1 กม.']
+    :first.d<=2000?['mid','ใกล้: มีบ่อขยะในระยะ 1–2 กม.']
+    :['far','ไม่พบบ่อขยะในรายการภายใน 2 กม. (ไม่ได้แปลว่าปลอดภัย)'];
+  const advice=first.d<=2000?[
+      'ถ้าใช้น้ำบ่อตื้นหรือน้ำคลอง ขอให้ อบต. หรือสาธารณสุขตรวจคุณภาพน้ำก่อนดื่มหรือปรุงอาหาร',
+      'ถ้าน้ำท่วม เลี่ยงการลุยน้ำ ถ้าจำเป็นให้ใส่รองเท้าบูตแล้วล้างตัว',
+      'ถ้ามีควันจากบ่อขยะ ปิดหน้าต่าง ใส่หน้ากาก และแจ้งเหตุ']
+    :['ถ้าพบกลิ่น ควัน หรือน้ำผิดปกติ ถ่ายรูปและแจ้ง อบต. หรือเทศบาล'];
+  $('result').innerHTML=`<div class="card"><div class="level ${level[0]}">${level[1]}</div>
+    <h2>บ่อขยะที่ใกล้บ้านคุณ</h2>
+    <ul>${list.slice(0,3).map(x=>`<li>บ่อ #${x.s.n} ${esc(x.s.name)}: <b>${dist(x.d)}</b> ทิศ${x.dir}</li>`).join('')}</ul>
+    <p>ทางน้ำที่ใกล้บ้าน: <b>${dist(w.d)}</b> ${esc(w.type==='traced'?'(ลำน้ำที่ทีมลากเองจากภาพดาวเทียม โดยประมาณ)':w.name||'(ไม่มีชื่อในแผนที่)')}<br><small>แผนที่ทางน้ำยังไม่ครบ น้ำอาจอยู่ใกล้กว่านี้</small></p>
+    <h2>ควรทำอะไร</h2><ul>${advice.map(a=>`<li>${a}</li>`).join('')}</ul>
+    <small>ดับเพลิง 199 · เจ็บป่วยฉุกเฉิน 1669 · สาธารณภัย 1784 · กรมควบคุมมลพิษ 1650</small></div>`;
+  $('result').innerHTML+=factoryNearHtml(home);
+  showLive();
+  drawRisk();
+}
+map.on('click',e=>mapClick(e.latlng.lat,e.latlng.lng));
+$('gps').onclick=()=>{
+  const fail=()=>{$('result').innerHTML='<div class="card">อ่านตำแหน่งไม่ได้ กรุณาแตะบนแผนที่แทน</div>'};
+  if(!navigator.geolocation) return fail();
+  navigator.geolocation.getCurrentPosition(p=>setHome(p.coords.latitude,p.coords.longitude),fail,{timeout:10000});
+};
+$('flood').onclick=()=>{
+  if(!home){$('alert').innerHTML='<div class="card">ปักหมุดบ้านบนแผนที่ก่อน แล้วกดปุ่มนี้อีกครั้ง</div>';}
+  else{
+    const first=nearestSites(home)[0];
+    $('alert').innerHTML=`<div class="card"><span class="sim">ตัวอย่างจำลอง ไม่ใช่เหตุการณ์จริง</span>
+      <p class="msg">${first.d<=2000
+        ?`⚠️ สมมติว่ามีน้ำท่วมในพื้นที่ของคุณ<br>บ้านคุณห่างจากบ่อขยะ #${first.s.n} ${dist(first.d)}<br>อย่าใช้น้ำท่วมขังหรือน้ำบ่อที่ถูกท่วม และเลี่ยงการลุยน้ำ`
+        :`สมมติว่ามีน้ำท่วมในพื้นที่ของคุณ<br>บ่อขยะที่ใกล้สุดอยู่ห่าง ${dist(first.d)} จึงไม่ส่งเตือนเรื่องบ่อขยะ (เกณฑ์ 2 กม.) แต่ยังควรระวังน้ำท่วม`}</p></div>`;
+  }
+  $('alert').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+@REPORTS@
+@RISK@
+@ASSISTANT@
+@LINE@
+@DEMO@
+@FACTORYJS@
+try{const h=JSON.parse(localStorage.getItem(KEY));if(h&&inProvince(h[0],h[1]))setHome(h[0],h[1])}catch(e){}
+</script>
+</body>
+</html>
