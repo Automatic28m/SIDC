@@ -45,6 +45,7 @@ Sentinel-2 change detection finds suspicious waste pits in Prachinburi, local re
 | `Toxic River/riversafe-web/` | RiverSafe web app mockup (has its own README) |
 | `Toxic River/spike/` | Exploratory data on turbidity, arsenic and satellite readings for the Kok river |
 | `Data Center/` | Research on data center problems in Thailand and proposed solutions (in Thai) |
+| `Proposal/` | Idea submission for 30 November 2026: the final PDF, its build script and the appendix screenshots (in Thai, has its own README) |
 | `Industrial Waste/` | Tracking illegally dumped industrial waste in Prachinburi with satellite imagery, and who lives downstream (in Thai, has its own README) |
 
 ## RiverSafe mockup
