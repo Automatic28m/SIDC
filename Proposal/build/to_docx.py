@@ -35,6 +35,9 @@ TABLE_CAPTIONS = [
     "ขั้นตอนการดำเนินงานและประโยชน์ที่ได้รับ",
     "ชั้นข้อมูลแหล่งของเสียในกรณีนำร่องและกรณีขยายผล",
     "จำนวนโรงงานจัดการของเสียในจังหวัดปราจีนบุรี จำแนกตามประเภท",
+    "ที่มาและข้อจำกัดของตัวแปรในดัชนีความเสี่ยง",
+    "ผลการทดสอบความไวของดัชนีความเสี่ยงต่อค่าระยะลดทอน L",
+    "ที่มาของค่าที่ใช้ในการประมาณปริมาณน้ำชะมูลฝอย",
     "ผลการเปรียบเทียบแบบจำลองน้ำท่วมกับภาพเรดาร์",
     "ผลที่คาดหวังและตัวชี้วัดที่เสนอ",
     "ขั้นตอนสู่การใช้งานจริง",
@@ -358,8 +361,7 @@ def build():
                 par.paragraph_format.page_break_before = True
             m = re.match(r"^(\d+\.)\s+(.*)$", text)
             if m:
-                add_runs(par, [(m.group(1) + "\t" + m.group(2), True, False)])
-                par.paragraph_format.tab_stops.add_tab_stop(INDENT)
+                add_runs(par, [(m.group(1) + " " + m.group(2), True, False)])
             else:
                 add_runs(par, [(text, True, False)])
         elif t == "h3":
@@ -368,8 +370,7 @@ def build():
             text = plain(clean(blk["segs"]))
             m = re.match(r"^(\d+\.\d+)\s+(.*)$", text)
             if m:
-                text = m.group(1) + "\t" + m.group(2)
-                par.paragraph_format.tab_stops.add_tab_stop(INDENT)
+                text = m.group(1) + " " + m.group(2)
                 par.paragraph_format.left_indent = INDENT
                 par.paragraph_format.first_line_indent = -INDENT
             else:
