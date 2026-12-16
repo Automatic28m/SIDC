@@ -33,16 +33,10 @@ TEXT_W = PAGE_W - LEFT - RIGHT
 TABLE_CAPTIONS = [
     None,
     "ขั้นตอนการดำเนินงานและประโยชน์ที่ได้รับ",
-    "ชั้นข้อมูลแหล่งของเสียในกรณีนำร่องและกรณีขยายผล",
-    "จำนวนโรงงานจัดการของเสียในจังหวัดปราจีนบุรี จำแนกตามประเภท",
-    "ที่มาและข้อจำกัดของตัวแปรในดัชนีความเสี่ยง",
     "ผลการทดสอบความไวของดัชนีความเสี่ยงต่อค่าระยะลดทอน L",
-    "ที่มาของค่าที่ใช้ในการประมาณปริมาณน้ำชะมูลฝอย",
     "ผลการเปรียบเทียบแบบจำลองน้ำท่วมกับภาพเรดาร์",
     "ผลที่คาดหวังและตัวชี้วัดที่เสนอ",
-    "ขั้นตอนสู่การใช้งานจริง",
-    "ความสามารถของระบบสาธิต",
-    "ความเสี่ยงและแนวทางการรับมือ",
+    "ความสามารถของระบบสาธิตจำแนกตามขั้นตอน",
 ]
 
 
@@ -309,6 +303,20 @@ def image_stream(src):
     return io.BytesIO(base64.b64decode(src.split(",", 1)[1]))
 
 
+def crop_tall(stream, ratio=1.05):
+    """Keep the top of tall phone screenshots so the appendix fits the 10-page limit."""
+    from PIL import Image
+    im = Image.open(stream)
+    w, h = im.size
+    if h <= w * ratio:
+        stream.seek(0)
+        return stream
+    out = io.BytesIO()
+    im.crop((0, 0, w, int(w * ratio))).convert("RGB").save(out, "JPEG", quality=88)
+    out.seek(0)
+    return out
+
+
 # ---------- document assembly ----------
 def build():
     html = open(SRC, encoding="utf-8").read()
@@ -355,7 +363,7 @@ def build():
         elif t == "h2":
             par = doc.add_paragraph()
             text = plain(clean(blk["segs"]))
-            newpage = "new" in blk["class"] or text.startswith("ภาคผนวก ก")
+            newpage = "new" in blk["class"]
             fmt(par, before=0 if newpage else 12, after=6, keep=True)
             if newpage:
                 par.paragraph_format.page_break_before = True
@@ -398,7 +406,7 @@ def build():
                 n = sum(1 for b in p.blocks[: p.blocks.index(blk)] if b["type"] == "li" and b["kind"] == "ol") + 1
                 fmt(par, align=WD_ALIGN_PARAGRAPH.LEFT, left=Cm(1.0), hanging=Cm(1.0))
                 par.paragraph_format.tab_stops.add_tab_stop(Cm(1.0))
-                add_runs(par, [(f"[{n}]\t", False, False)] + segs, BODY_PT)
+                add_runs(par, [(f"[{n}]\t", False, False)] + segs, TABLE_PT)
             else:
                 fmt(par, align="thai", left=INDENT + Cm(0.63), hanging=Cm(0.63))
                 par.paragraph_format.tab_stops.add_tab_stop(INDENT + Cm(0.63))
@@ -449,9 +457,10 @@ def build():
             # fix grid column widths too
             for j, col in enumerate(tbl.columns):
                 col.width = int(TEXT_W * widths[j] / 100)
-            # short tables stay on one page: keep every row with the next one
-            if len(blk["rows"]) <= 8 and table_no > 0:
-                for row in tbl.rows[:-1]:
+            # keep the header row with the first data row; rows may continue on the next page
+            # (header repeats), so no half-empty pages under the 10-page limit
+            if table_no > 0:
+                for row in tbl.rows[:1]:
                     for cell in row.cells:
                         for cp in cell.paragraphs:
                             cp.paragraph_format.keep_with_next = True
@@ -460,7 +469,7 @@ def build():
         elif t == "figure":
             par = doc.add_paragraph()
             fmt(par, before=6, keep=True, align=WD_ALIGN_PARAGRAPH.CENTER)
-            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(12.5))
+            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(7.5))
             cap = clean(blk["cap"])
             cpar = doc.add_paragraph()
             fmt(cpar, after=6, align=WD_ALIGN_PARAGRAPH.CENTER)
@@ -478,7 +487,7 @@ def build():
                 c_img.width = c_cap.width = w
                 ip = c_img.paragraphs[0]
                 fmt(ip, align=WD_ALIGN_PARAGRAPH.CENTER, keep=True)
-                ip.add_run().add_picture(image_stream(f["img"]), width=img_w)
+                ip.add_run().add_picture(crop_tall(image_stream(f["img"])), width=img_w)
                 cp = c_cap.paragraphs[0]
                 fmt(cp, after=4, align=WD_ALIGN_PARAGRAPH.CENTER)
                 add_caption(cp, clean(f["cap"]), TABLE_PT)
