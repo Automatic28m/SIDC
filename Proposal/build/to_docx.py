@@ -112,10 +112,15 @@ def thai_breaks(text):
     # compounds the tokenizer splits but that must not wrap across lines
     for w in KEEP_WORDS:
         text = re.sub("\u200b?".join(map(re.escape, w)), w, text)
+    # keep numbers with their units, prefixes with their numbers, and citations with the text before
+    text = re.sub(r"(\d) (?=แห่ง|ตัน|คน|จุด|เมตร|กิโลเมตร|มิลลิ|ครัวเรือน|วัน|ล้าน|โรงงาน|เท่า)", "\\1\u00a0", text)
+    text = re.sub(r"(ร้อยละ|พ\.ศ\.|วันที่|ประเภท|จำนวน|ปี|รัศมี|ภายใน|เท่ากับ|หน้า) (?=\d)", "\\1\u00a0", text)
+    text = re.sub(r" (\[\d+\])", "\u00a0\\1", text)
+    text = re.sub(r"(\d)–(?=\d)", "\\1\u2011", text)  # number ranges: Word non-breaking hyphen (see add_runs)
     return text
 
 
-KEEP_WORDS = ["เทกอง", "น้ำชะมูลฝอย", "น้ำชะกาก", "ฝังกลบ", "บดอัด", "ระยะลดทอน", "สหสัมพันธ์", "ปลายน้ำ", "ต้นน้ำ",
+KEEP_WORDS = ["เทกอง", "เส้นทางน้ำ", "เส้นทาง", "น้ำชะมูลฝอย", "น้ำชะกาก", "ฝังกลบ", "บดอัด", "ระยะลดทอน", "สหสัมพันธ์", "ปลายน้ำ", "ต้นน้ำ",
               "เอกซ์โพเนนเชียล", "ปิโตรเลียมไฮโดรคาร์บอน", "คันดิน", "กองกาก", "แตงโม", "ตะวันตกเฉียงใต้"]
 
 
@@ -126,7 +131,15 @@ def add_runs(par, segments, size=BODY_PT):
             par.add_run().add_break(WD_BREAK.LINE)
             continue
         if text:
-            set_run_font(par.add_run(thai_breaks(text)), size, bold)
+            # U+2011 marks a range dash; write it as Word's own non-breaking hyphen so the range
+            # never wraps and the glyph still comes from TH Sarabun
+            for k, piece in enumerate(thai_breaks(text).split("\u2011")):
+                if k:
+                    run = par.add_run()
+                    set_run_font(run, size, bold)
+                    run._r.append(OxmlElement("w:noBreakHyphen"))
+                if piece:
+                    set_run_font(par.add_run(piece), size, bold)
 
 
 def cell_margins(table, top=15, bottom=15, left=80, right=80):
