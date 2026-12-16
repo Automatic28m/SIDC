@@ -108,7 +108,15 @@ def thai_breaks(text):
         if i and THAI.search(tok[:1]) and THAI.search(toks[i - 1][-1:]):
             out.append("\u200b")
         out.append(tok)
-    return "".join(out)
+    text = "".join(out)
+    # compounds the tokenizer splits but that must not wrap across lines
+    for w in KEEP_WORDS:
+        text = re.sub("\u200b?".join(map(re.escape, w)), w, text)
+    return text
+
+
+KEEP_WORDS = ["เทกอง", "น้ำชะมูลฝอย", "น้ำชะกาก", "ฝังกลบ", "บดอัด", "ระยะลดทอน", "สหสัมพันธ์", "ปลายน้ำ", "ต้นน้ำ",
+              "เอกซ์โพเนนเชียล", "ปิโตรเลียมไฮโดรคาร์บอน", "คันดิน", "กองกาก", "แตงโม", "ตะวันตกเฉียงใต้"]
 
 
 def add_runs(par, segments, size=BODY_PT):
@@ -121,7 +129,7 @@ def add_runs(par, segments, size=BODY_PT):
             set_run_font(par.add_run(thai_breaks(text)), size, bold)
 
 
-def cell_margins(table, top=40, bottom=40, left=80, right=80):
+def cell_margins(table, top=15, bottom=15, left=80, right=80):
     tblpr = table._tbl.tblPr
     mar = OxmlElement("w:tblCellMar")
     for side, v in (("top", top), ("left", left), ("bottom", bottom), ("right", right)):
@@ -364,7 +372,7 @@ def build():
             par = doc.add_paragraph()
             text = plain(clean(blk["segs"]))
             newpage = "new" in blk["class"]
-            fmt(par, before=0 if newpage else 12, after=6, keep=True)
+            fmt(par, before=0 if newpage else 8, after=3, keep=True)
             if newpage:
                 par.paragraph_format.page_break_before = True
             m = re.match(r"^(\d+\.)\s+(.*)$", text)
@@ -374,7 +382,7 @@ def build():
                 add_runs(par, [(text, True, False)])
         elif t == "h3":
             par = doc.add_paragraph()
-            fmt(par, before=6, after=0, keep=True)
+            fmt(par, before=3, after=0, keep=True)
             text = plain(clean(blk["segs"]))
             m = re.match(r"^(\d+\.\d+)\s+(.*)$", text)
             if m:
@@ -457,10 +465,11 @@ def build():
             # fix grid column widths too
             for j, col in enumerate(tbl.columns):
                 col.width = int(TEXT_W * widths[j] / 100)
-            # keep the header row with the first data row; rows may continue on the next page
-            # (header repeats), so no half-empty pages under the 10-page limit
+            # small tables (little text) stay on one page; text-heavy ones keep only the header with the
+            # first row and continue between rows, so pages do not end half empty
+            small = sum(len(plain(c)) for r in blk["rows"] for c in r["cells"]) < 450
             if table_no > 0:
-                for row in tbl.rows[:1]:
+                for row in tbl.rows[:-1] if small else tbl.rows[:1]:
                     for cell in row.cells:
                         for cp in cell.paragraphs:
                             cp.paragraph_format.keep_with_next = True
@@ -469,7 +478,7 @@ def build():
         elif t == "figure":
             par = doc.add_paragraph()
             fmt(par, before=6, keep=True, align=WD_ALIGN_PARAGRAPH.CENTER)
-            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(7.5))
+            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(6.5))
             cap = clean(blk["cap"])
             cpar = doc.add_paragraph()
             fmt(cpar, after=6, align=WD_ALIGN_PARAGRAPH.CENTER)
@@ -495,7 +504,7 @@ def build():
                 row_flags(r)
         if t != "table" and gap_next and len(doc.paragraphs) > n_before:
             pf = doc.paragraphs[n_before].paragraph_format
-            pf.space_before = max(pf.space_before or Pt(0), Pt(10))
+            pf.space_before = max(pf.space_before or Pt(0), Pt(6))
             gap_next = False
     doc.save(OUT)
     print("wrote", OUT, "| tables:", table_no)
