@@ -519,6 +519,10 @@ def build():
             pf = doc.paragraphs[n_before].paragraph_format
             pf.space_before = max(pf.space_before or Pt(0), Pt(6))
             gap_next = False
+    cp = doc.core_properties  # replace python-docx's default "author"/"comments" stamp
+    cp.title = "เว็บแอปพลิเคชันอัจฉริยะเพื่อเฝ้าระวังความเสี่ยงต่อการปนเปื้อนของแหล่งน้ำจากสถานที่กำจัดขยะในจังหวัดปราจีนบุรี"
+    cp.author = cp.last_modified_by = "ทีมแตงโม แตงโม แตงโม"
+    cp.comments = ""
     doc.save(OUT)
     print("wrote", OUT, "| tables:", table_no)
 
