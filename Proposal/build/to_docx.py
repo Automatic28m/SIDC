@@ -33,16 +33,10 @@ TEXT_W = PAGE_W - LEFT - RIGHT
 TABLE_CAPTIONS = [
     None,
     "ขั้นตอนการดำเนินงานและประโยชน์ที่ได้รับ",
-    "ชั้นข้อมูลแหล่งของเสียในกรณีนำร่องและกรณีขยายผล",
-    "จำนวนโรงงานจัดการของเสียในจังหวัดปราจีนบุรี จำแนกตามประเภท",
-    "ที่มาและข้อจำกัดของตัวแปรในดัชนีความเสี่ยง",
     "ผลการทดสอบความไวของดัชนีความเสี่ยงต่อค่าระยะลดทอน L",
-    "ที่มาของค่าที่ใช้ในการประมาณปริมาณน้ำชะมูลฝอย",
     "ผลการเปรียบเทียบแบบจำลองน้ำท่วมกับภาพเรดาร์",
     "ผลที่คาดหวังและตัวชี้วัดที่เสนอ",
-    "ขั้นตอนสู่การใช้งานจริง",
-    "ความสามารถของระบบสาธิต",
-    "ความเสี่ยงและแนวทางการรับมือ",
+    "ความสามารถของระบบสาธิตจำแนกตามขั้นตอน",
 ]
 
 
@@ -114,7 +108,20 @@ def thai_breaks(text):
         if i and THAI.search(tok[:1]) and THAI.search(toks[i - 1][-1:]):
             out.append("\u200b")
         out.append(tok)
-    return "".join(out)
+    text = "".join(out)
+    # compounds the tokenizer splits but that must not wrap across lines
+    for w in KEEP_WORDS:
+        text = re.sub("\u200b?".join(map(re.escape, w)), w, text)
+    # keep numbers with their units, prefixes with their numbers, and citations with the text before
+    text = re.sub(r"(\d) (?=แห่ง|ตัน|คน|จุด|เมตร|กิโลเมตร|มิลลิ|ครัวเรือน|วัน|ล้าน|โรงงาน|เท่า)", "\\1\u00a0", text)
+    text = re.sub(r"(ร้อยละ|พ\.ศ\.|วันที่|ประเภท|จำนวน|ปี|รัศมี|ภายใน|เท่ากับ|หน้า) (?=\d)", "\\1\u00a0", text)
+    text = re.sub(r" (\[\d+\])", "\u00a0\\1", text)
+    text = re.sub(r"(\d)–(?=\d)", "\\1\u2011", text)  # number ranges: Word non-breaking hyphen (see add_runs)
+    return text
+
+
+KEEP_WORDS = ["เทกอง", "เส้นทางน้ำ", "เส้นทาง", "น้ำชะมูลฝอย", "น้ำชะกาก", "ฝังกลบ", "บดอัด", "ระยะลดทอน", "สหสัมพันธ์", "ปลายน้ำ", "ต้นน้ำ",
+              "เอกซ์โพเนนเชียล", "ปิโตรเลียมไฮโดรคาร์บอน", "คันดิน", "กองกาก", "แตงโม", "ตะวันตกเฉียงใต้", "กบินทร์บุรี", "ศรีมหาโพธิ", "ศรีมโหสถ", "ปราจีนบุรี", "ฉะเชิงเทรา", "หัวหว้า", "กรมแผนที่ทหาร", "กรมทรัพยากรน้ำบาดาล"]
 
 
 def add_runs(par, segments, size=BODY_PT):
@@ -124,10 +131,18 @@ def add_runs(par, segments, size=BODY_PT):
             par.add_run().add_break(WD_BREAK.LINE)
             continue
         if text:
-            set_run_font(par.add_run(thai_breaks(text)), size, bold)
+            # U+2011 marks a range dash; write it as Word's own non-breaking hyphen so the range
+            # never wraps and the glyph still comes from TH Sarabun
+            for k, piece in enumerate(thai_breaks(text).split("\u2011")):
+                if k:
+                    run = par.add_run()
+                    set_run_font(run, size, bold)
+                    run._r.append(OxmlElement("w:noBreakHyphen"))
+                if piece:
+                    set_run_font(par.add_run(piece), size, bold)
 
 
-def cell_margins(table, top=40, bottom=40, left=80, right=80):
+def cell_margins(table, top=15, bottom=15, left=80, right=80):
     tblpr = table._tbl.tblPr
     mar = OxmlElement("w:tblCellMar")
     for side, v in (("top", top), ("left", left), ("bottom", bottom), ("right", right)):
@@ -309,6 +324,20 @@ def image_stream(src):
     return io.BytesIO(base64.b64decode(src.split(",", 1)[1]))
 
 
+def crop_tall(stream, ratio=1.05):
+    """Keep the top of tall phone screenshots so the appendix fits the 10-page limit."""
+    from PIL import Image
+    im = Image.open(stream)
+    w, h = im.size
+    if h <= w * ratio:
+        stream.seek(0)
+        return stream
+    out = io.BytesIO()
+    im.crop((0, 0, w, int(w * ratio))).convert("RGB").save(out, "JPEG", quality=88)
+    out.seek(0)
+    return out
+
+
 # ---------- document assembly ----------
 def build():
     html = open(SRC, encoding="utf-8").read()
@@ -355,8 +384,8 @@ def build():
         elif t == "h2":
             par = doc.add_paragraph()
             text = plain(clean(blk["segs"]))
-            newpage = "new" in blk["class"] or text.startswith("ภาคผนวก ก")
-            fmt(par, before=0 if newpage else 12, after=6, keep=True)
+            newpage = "new" in blk["class"]
+            fmt(par, before=0 if newpage else 8, after=3, keep=True)
             if newpage:
                 par.paragraph_format.page_break_before = True
             m = re.match(r"^(\d+\.)\s+(.*)$", text)
@@ -366,7 +395,7 @@ def build():
                 add_runs(par, [(text, True, False)])
         elif t == "h3":
             par = doc.add_paragraph()
-            fmt(par, before=6, after=0, keep=True)
+            fmt(par, before=3, after=0, keep=True)
             text = plain(clean(blk["segs"]))
             m = re.match(r"^(\d+\.\d+)\s+(.*)$", text)
             if m:
@@ -398,7 +427,7 @@ def build():
                 n = sum(1 for b in p.blocks[: p.blocks.index(blk)] if b["type"] == "li" and b["kind"] == "ol") + 1
                 fmt(par, align=WD_ALIGN_PARAGRAPH.LEFT, left=Cm(1.0), hanging=Cm(1.0))
                 par.paragraph_format.tab_stops.add_tab_stop(Cm(1.0))
-                add_runs(par, [(f"[{n}]\t", False, False)] + segs, BODY_PT)
+                add_runs(par, [(f"[{n}]\t", False, False)] + segs, TABLE_PT)
             else:
                 fmt(par, align="thai", left=INDENT + Cm(0.63), hanging=Cm(0.63))
                 par.paragraph_format.tab_stops.add_tab_stop(INDENT + Cm(0.63))
@@ -449,9 +478,11 @@ def build():
             # fix grid column widths too
             for j, col in enumerate(tbl.columns):
                 col.width = int(TEXT_W * widths[j] / 100)
-            # short tables stay on one page: keep every row with the next one
-            if len(blk["rows"]) <= 8 and table_no > 0:
-                for row in tbl.rows[:-1]:
+            # small tables (little text) stay on one page; text-heavy ones keep only the header with the
+            # first row and continue between rows, so pages do not end half empty
+            small = sum(len(plain(c)) for r in blk["rows"] for c in r["cells"]) < 450
+            if table_no > 0:
+                for row in tbl.rows[:-1] if small else tbl.rows[:1]:
                     for cell in row.cells:
                         for cp in cell.paragraphs:
                             cp.paragraph_format.keep_with_next = True
@@ -460,7 +491,7 @@ def build():
         elif t == "figure":
             par = doc.add_paragraph()
             fmt(par, before=6, keep=True, align=WD_ALIGN_PARAGRAPH.CENTER)
-            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(12.5))
+            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(6.5))
             cap = clean(blk["cap"])
             cpar = doc.add_paragraph()
             fmt(cpar, after=6, align=WD_ALIGN_PARAGRAPH.CENTER)
@@ -478,7 +509,7 @@ def build():
                 c_img.width = c_cap.width = w
                 ip = c_img.paragraphs[0]
                 fmt(ip, align=WD_ALIGN_PARAGRAPH.CENTER, keep=True)
-                ip.add_run().add_picture(image_stream(f["img"]), width=img_w)
+                ip.add_run().add_picture(crop_tall(image_stream(f["img"])), width=img_w)
                 cp = c_cap.paragraphs[0]
                 fmt(cp, after=4, align=WD_ALIGN_PARAGRAPH.CENTER)
                 add_caption(cp, clean(f["cap"]), TABLE_PT)
@@ -486,8 +517,12 @@ def build():
                 row_flags(r)
         if t != "table" and gap_next and len(doc.paragraphs) > n_before:
             pf = doc.paragraphs[n_before].paragraph_format
-            pf.space_before = max(pf.space_before or Pt(0), Pt(10))
+            pf.space_before = max(pf.space_before or Pt(0), Pt(6))
             gap_next = False
+    cp = doc.core_properties  # replace python-docx's default "author"/"comments" stamp
+    cp.title = "เว็บแอปพลิเคชันอัจฉริยะเพื่อเฝ้าระวังความเสี่ยงต่อการปนเปื้อนของแหล่งน้ำจากสถานที่กำจัดขยะในจังหวัดปราจีนบุรี"
+    cp.author = cp.last_modified_by = "ทีมแตงโม แตงโม แตงโม"
+    cp.comments = ""
     doc.save(OUT)
     print("wrote", OUT, "| tables:", table_no)
 
