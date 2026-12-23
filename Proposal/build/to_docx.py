@@ -1,6 +1,6 @@
 """Convert ../SIDC_แบบเสนอแนวคิด.html (written by build.py) into a Word file in Thai report style.
 
-Layout follows the advisor's sample: TH Sarabun PSK 16 pt, Thai distributed alignment,
+Layout follows the advisor's sample: TH Sarabun New 16 pt, Thai distributed alignment,
 first-line indent, numbered headings with a tab, page number top right from page 2,
 "ตารางที่" captions above tables and "ภาพที่" captions below figures.
 Needs python-docx. Usage: python to_docx.py
@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "SIDC_แบบเสนอแนวคิด.html")
 OUT = os.path.join(HERE, "..", "SIDC_แบบเสนอแนวคิด.docx")
 
-FONT = "TH Sarabun PSK"
+FONT = "TH Sarabun New"
 BODY_PT, TABLE_PT, TITLE_PT = 16, 14, 18
 INDENT = Cm(1.27)
 PAGE_W, LEFT, RIGHT, TOP, BOTTOM = Cm(21.0), Cm(3.81), Cm(2.54), Cm(3.81), Cm(2.54)
@@ -112,7 +112,7 @@ def thai_breaks(text):
     for w in KEEP_WORDS:
         text = re.sub("\u200b?".join(map(re.escape, w)), w, text)
     # keep numbers with their units, prefixes with their numbers, and citations with the text before
-    text = re.sub(r"(\d) (?=แห่ง|ตัน|คน|จุด|เมตร|กิโลเมตร|มิลลิ|ครัวเรือน|วัน|ล้าน|โรงงาน|เท่า)", "\\1\u00a0", text)
+    text = re.sub(r"(\d) (?=แห่ง|ตัน|คน|จุด|เมตร|กิโลเมตร|มิลลิ|ครัวเรือน|วัน|ล้าน|โรงงาน|เท่า|มกราคม|กันยายน|ตุลาคม|พฤศจิกายน)", "\\1\u00a0", text)
     text = re.sub(r"(ร้อยละ|พ\.ศ\.|วันที่|ประเภท|จำนวน|ปี|รัศมี|ภายใน|เท่ากับ|หน้า) (?=\d)", "\\1\u00a0", text)
     text = re.sub(r" (\[\d+\])", "\u00a0\\1", text)
     text = re.sub(r"(\d)–(?=\d)", "\\1\u2011", text)  # number ranges: Word non-breaking hyphen (see add_runs)
