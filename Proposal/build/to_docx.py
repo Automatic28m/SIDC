@@ -33,9 +33,9 @@ TEXT_W = PAGE_W - LEFT - RIGHT
 TABLE_CAPTIONS = [
     None,
     "ขั้นตอนการดำเนินงานและประโยชน์ที่ได้รับ",
-    "ผลการทดสอบความไวของดัชนีความเสี่ยงต่อค่าระยะลดทอน L",
     "ผลที่คาดหวังและตัวชี้วัดที่เสนอ",
     "ความสามารถของระบบสาธิตจำแนกตามขั้นตอน",
+    "งบประมาณเบื้องต้น 6 เดือน",
 ]
 
 
@@ -223,9 +223,11 @@ class Parser(HTMLParser):
             self.block = {"type": tag, "class": cls, "segs": self.cur, "style": a.get("style", "")}
         elif tag == "li":
             self.cur = []
-            self.block = {"type": "li", "kind": self.list_kind, "segs": self.cur}
+            self.item_no += 1
+            self.block = {"type": "li", "kind": self.list_kind, "no": self.item_no, "segs": self.cur}
         elif tag in ("ul", "ol"):
-            self.list_kind = tag
+            self.list_kind = "num" if cls == "num" else tag  # num = numbered body list, ol = references
+            self.item_no = 0
         elif tag == "table":
             self.table = {"widths": [], "rows": []}
         elif tag == "col" and self.table is not None:
@@ -416,7 +418,8 @@ def build():
                 fmt(par, before=3, after=3, align="thai", indent_first=INDENT)
                 add_runs(par, [("หมายเหตุ ", True, False)] + segs)
             else:
-                fmt(par, align="thai", indent_first=INDENT)
+                # a lead-in line ("... ได้แก่") stays with its numbered list
+                fmt(par, align="thai", indent_first=INDENT, keep=plain(segs).endswith("ได้แก่"))
                 add_runs(par, segs)
         elif t == "li":
             segs = clean(blk["segs"])
@@ -430,7 +433,8 @@ def build():
             else:
                 fmt(par, align="thai", left=INDENT + Cm(0.63), hanging=Cm(0.63))
                 par.paragraph_format.tab_stops.add_tab_stop(INDENT + Cm(0.63))
-                add_runs(par, [("•\t", False, False)] + segs)
+                mark = f"{blk['no']}." if blk["kind"] == "num" else "•"
+                add_runs(par, [(f"{mark}\t", False, False)] + segs)
         elif t == "table":
             cap = TABLE_CAPTIONS[table_no] if table_no < len(TABLE_CAPTIONS) else None
             if cap:
@@ -490,7 +494,7 @@ def build():
         elif t == "figure":
             par = doc.add_paragraph()
             fmt(par, before=6, keep=True, align=WD_ALIGN_PARAGRAPH.CENTER)
-            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(13))
+            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(12))
             cap = clean(blk["cap"])
             cpar = doc.add_paragraph()
             fmt(cpar, after=6, align=WD_ALIGN_PARAGRAPH.CENTER)
@@ -519,7 +523,7 @@ def build():
             pf.space_before = max(pf.space_before or Pt(0), Pt(6))
             gap_next = False
     cp = doc.core_properties  # replace python-docx's default "author"/"comments" stamp
-    cp.title = "เว็บแอปพลิเคชันอัจฉริยะเพื่อเฝ้าระวังความเสี่ยงต่อการปนเปื้อนของแหล่งน้ำจากสถานที่กำจัดขยะในจังหวัดปราจีนบุรี"
+    cp.title = "เว็บแอปพลิเคชันแผนที่อัจฉริยะเพื่อประเมินและเฝ้าระวังความเสี่ยงต่อแหล่งน้ำและชุมชนจากสถานที่กำจัดขยะในจังหวัดปราจีนบุรี"
     cp.author = cp.last_modified_by = "ทีมแตงโม แตงโม แตงโม"
     cp.comments = ""
     doc.save(OUT)
