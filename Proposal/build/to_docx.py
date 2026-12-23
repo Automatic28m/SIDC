@@ -34,7 +34,6 @@ TABLE_CAPTIONS = [
     None,
     "ขั้นตอนการดำเนินงานและประโยชน์ที่ได้รับ",
     "ผลการทดสอบความไวของดัชนีความเสี่ยงต่อค่าระยะลดทอน L",
-    "ผลการเปรียบเทียบแบบจำลองน้ำท่วมกับภาพเรดาร์",
     "ผลที่คาดหวังและตัวชี้วัดที่เสนอ",
     "ความสามารถของระบบสาธิตจำแนกตามขั้นตอน",
 ]
@@ -491,7 +490,7 @@ def build():
         elif t == "figure":
             par = doc.add_paragraph()
             fmt(par, before=6, keep=True, align=WD_ALIGN_PARAGRAPH.CENTER)
-            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(6.5))
+            par.add_run().add_picture(image_stream(blk["img"]), width=Cm(13))
             cap = clean(blk["cap"])
             cpar = doc.add_paragraph()
             fmt(cpar, after=6, align=WD_ALIGN_PARAGRAPH.CENTER)
